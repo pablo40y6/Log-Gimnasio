@@ -1,18 +1,61 @@
 export function parseEffortTarget(text = '') {
   const raw = text.trim();
   const normalized = raw.toLowerCase().replace(',', '.');
-  if (!normalized) return { type: 'none', raw: '' };
 
-  let match = normalized.match(/^@\s*(\d+(?:\.\d+)?)$/);
+  if (!normalized) {
+    return { type: 'none', raw: '' };
+  }
+
+  let match = normalized.match(/^@\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)$/);
+  if (match) {
+    const low = Number(match[1]);
+    const high = Number(match[2]);
+    const value = (low + high) / 2;
+    return {
+      type: 'rpe-range',
+      low,
+      high,
+      value,
+      raw,
+      label: `RPE ${low}-${high} (media ${value})`
+    };
+  }
+
+  match = normalized.match(/^@\s*(\d+(?:\.\d+)?)$/);
   if (match) {
     const value = Number(match[1]);
-    return { type: 'rpe', value, raw, label: `RPE ${value}` };
+    return {
+      type: 'rpe',
+      value,
+      raw,
+      label: `RPE ${value}`
+    };
+  }
+
+  match = normalized.match(/^rpe\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)$/);
+  if (match) {
+    const low = Number(match[1]);
+    const high = Number(match[2]);
+    const value = (low + high) / 2;
+    return {
+      type: 'rpe-range',
+      low,
+      high,
+      value,
+      raw,
+      label: `RPE ${low}-${high} (media ${value})`
+    };
   }
 
   match = normalized.match(/^rpe\s*(\d+(?:\.\d+)?)$/);
   if (match) {
     const value = Number(match[1]);
-    return { type: 'rpe', value, raw, label: `RPE ${value}` };
+    return {
+      type: 'rpe',
+      value,
+      raw,
+      label: `RPE ${value}`
+    };
   }
 
   match = normalized.match(/^(?:rir\s*)?(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)$/);
@@ -20,20 +63,38 @@ export function parseEffortTarget(text = '') {
     const low = Number(match[1]);
     const high = Number(match[2]);
     const value = (low + high) / 2;
-    return { type: 'rir-range', low, high, value, raw, label: `RIR ${low}-${high} (media ${value})` };
+    return {
+      type: 'rir-range',
+      low,
+      high,
+      value,
+      raw,
+      label: `RIR ${low}-${high} (media ${value})`
+    };
   }
 
   match = normalized.match(/^(?:rir\s*)?(\d+(?:\.\d+)?)$/);
   if (match) {
     const value = Number(match[1]);
-    return { type: 'rir', value, raw, label: `RIR ${value}` };
+    return {
+      type: 'rir',
+      value,
+      raw,
+      label: `RIR ${value}`
+    };
   }
 
-  return { type: 'unknown', raw, label: raw };
+  return {
+    type: 'unknown',
+    raw,
+    label: raw
+  };
 }
 
 export function describeEffortTarget(effortTargetParsed) {
-  if (!effortTargetParsed || effortTargetParsed.type === 'none') return 'Sin objetivo de RPE/RIR';
+  if (!effortTargetParsed || effortTargetParsed.type === 'none') {
+    return 'Sin objetivo de RPE/RIR';
+  }
   return effortTargetParsed.label || effortTargetParsed.raw || 'Sin objetivo de RPE/RIR';
 }
 
@@ -47,10 +108,13 @@ export function resolveEffortForEstimation(actualRpe, effortTargetParsed) {
   }
 
   if (!effortTargetParsed || effortTargetParsed.type === 'none' || effortTargetParsed.type === 'unknown') {
-    return { source: 'none', label: 'Sin referencia de esfuerzo' };
+    return {
+      source: 'none',
+      label: 'Sin referencia de esfuerzo'
+    };
   }
 
-  if (effortTargetParsed.type === 'rpe') {
+  if (effortTargetParsed.type === 'rpe' || effortTargetParsed.type === 'rpe-range') {
     return {
       source: 'target-rpe',
       rpe: Number(effortTargetParsed.value),
@@ -66,12 +130,16 @@ export function resolveEffortForEstimation(actualRpe, effortTargetParsed) {
     };
   }
 
-  return { source: 'none', label: 'Sin referencia de esfuerzo' };
+  return {
+    source: 'none',
+    label: 'Sin referencia de esfuerzo'
+  };
 }
 
 export function estimateE1RM(weight, reps, actualRpe, effortTargetParsed) {
   const w = Number(weight);
   const r = Number(reps);
+
   if (!w || !r) return null;
 
   const effort = resolveEffortForEstimation(actualRpe, effortTargetParsed);
