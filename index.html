@@ -131,6 +131,7 @@
 
     input, textarea, select, button {
       font: inherit;
+      font-size: 16px;
     }
 
     input, textarea, select {
@@ -191,6 +192,18 @@
       background: linear-gradient(135deg, #ff6b6b, #ff4d7a);
     }
 
+    .action-row button,
+    .action-row label {
+      flex: 1 1 180px;
+    }
+
+    .action-row .pill {
+      width: 100%;
+      justify-content: center;
+      padding: 12px 14px;
+      border-radius: 12px;
+    }
+
     .parsed-list, .history-list, .exercise-list {
       display: grid;
       gap: 12px;
@@ -249,6 +262,7 @@
 
     table {
       width: 100%;
+      min-width: 560px;
       border-collapse: collapse;
       overflow: hidden;
       border-radius: 12px;
@@ -399,11 +413,50 @@
     }
 
     @media (max-width: 720px) {
-      .container { width: min(100% - 18px, 100%); margin-top: 10px; }
-      .field-grid { grid-template-columns: 1fr; }
-      .top-grid, .details-grid { grid-template-columns: 1fr; }
-      .hero, .card { padding: 14px; }
-      th:nth-child(4), td:nth-child(4) { display: none; }
+      .container {
+        width: calc(100% - 12px);
+        margin: 8px auto 24px;
+        gap: 12px;
+      }
+      .field-grid,
+      .top-grid,
+      .details-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero, .card {
+        padding: 12px;
+        border-radius: 16px;
+      }
+      .hero > .row,
+      .section-head,
+      .exercise-row {
+        flex-direction: column;
+        align-items: stretch !important;
+      }
+      .hero > .row > .row {
+        width: 100%;
+      }
+      .action-row {
+        position: sticky;
+        bottom: 10px;
+        z-index: 5;
+        padding: 8px;
+        border-radius: 14px;
+        background: rgba(11,16,32,0.88);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255,255,255,0.08);
+      }
+      .action-row button,
+      .action-row label,
+      .action-row .pill {
+        width: 100%;
+      }
+      .summary-card .value {
+        font-size: 1.6rem;
+      }
+      canvas {
+        height: 240px;
+      }
     }
   </style>
 </head>
@@ -434,6 +487,7 @@
             <div>
               <h2>Nuevo entreno</h2>
               <p class="muted small">Pega tu planificación, parsea las líneas y luego mete pesos, reps reales y RPE real si quieres afinar el cálculo.</p>
+              <p class="muted small" style="margin-top: 6px;">Si dejas el RPE real vacío, el cálculo usa el objetivo de la línea: <strong>@5 = RPE 5</strong> y <strong>3-4 = RIR medio 3.5</strong>.</p>
             </div>
           </div>
 
@@ -451,15 +505,10 @@
 
           <label>
             Texto libre del entreno
-            <textarea id="workoutText" placeholder="Ejemplo:
-Spider hatfield 3x7 @5
-Dl conv gomas 3x4 @5
-Jaca pendular 3x10 3-4
-Hiperextension en remo t 3x10 3-4
-Extensiones cuadriceps 3x12 3-4"></textarea>
+            <textarea id="workoutText" placeholder="Ejemplo:\nSpider hatfield 3x7 @5\nDl conv gomas 3x4 @5\nJaca pendular 3x10 3-4\nHiperextension en remo t 3x10 3-4\nExtensiones cuadriceps 3x12 3-4"></textarea>
           </label>
 
-          <div class="row" style="margin-top: 12px;">
+          <div class="row action-row" style="margin-top: 12px;">
             <button id="parseBtn">Parsear entreno</button>
             <button class="secondary" id="saveBtn">Guardar entreno</button>
             <button class="ghost" id="clearDraftBtn">Limpiar borrador</button>
@@ -522,7 +571,7 @@ Extensiones cuadriceps 3x12 3-4"></textarea>
       </div>
     </section>
 
-    <p class="footer-note">Cálculo usado: si metes RPE real, el e1RM se estima con una Epley ajustada por RIR (<strong>reps + RIR</strong>, donde <strong>RIR = 10 - RPE</strong>). Si no metes RPE real, usa Epley clásica con las reps reales. Puedes cambiar la fórmula más adelante si prefieres otra aproximación.</p>
+    <p class="footer-note">Cálculo usado: prioridad 1 = <strong>RPE real por serie</strong>. Si no lo metes, prioridad 2 = <strong>objetivo de la línea</strong>: <strong>@5</strong> se interpreta como <strong>RPE 5</strong> y <strong>3-4</strong> como <strong>RIR medio 3.5</strong>. Si no hay ninguna referencia de esfuerzo, entonces usa Epley clásica con las reps reales.</p>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -703,6 +752,88 @@ Extensiones cuadriceps 3x12 3-4"></textarea>
       }[category] || 'Otros';
     }
 
+    function parseEffortTarget(text) {
+      const raw = (text || '').trim();
+      const normalized = raw.toLowerCase().replace(',', '.');
+      if (!normalized) {
+        return { type: 'none', raw: '' };
+      }
+
+      let match = normalized.match(/^@\s*(\d+(?:\.\d+)?)$/);
+      if (match) {
+        const value = Number(match[1]);
+        return { type: 'rpe', value, raw, label: `RPE ${value}` };
+      }
+
+      match = normalized.match(/^rpe\s*(\d+(?:\.\d+)?)$/);
+      if (match) {
+        const value = Number(match[1]);
+        return { type: 'rpe', value, raw, label: `RPE ${value}` };
+      }
+
+      match = normalized.match(/^(?:rir\s*)?(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)$/);
+      if (match) {
+        const low = Number(match[1]);
+        const high = Number(match[2]);
+        const value = (low + high) / 2;
+        return {
+          type: 'rir-range',
+          low,
+          high,
+          value,
+          raw,
+          label: `RIR ${low}-${high} (media ${value})`
+        };
+      }
+
+      match = normalized.match(/^(?:rir\s*)?(\d+(?:\.\d+)?)$/);
+      if (match) {
+        const value = Number(match[1]);
+        return { type: 'rir', value, raw, label: `RIR ${value}` };
+      }
+
+      return { type: 'unknown', raw, label: raw };
+    }
+
+    function resolveEffortForEstimation(actualRpe, effortTargetParsed) {
+      if (actualRpe !== '' && actualRpe != null && !Number.isNaN(Number(actualRpe))) {
+        return {
+          source: 'actual-rpe',
+          rpe: Number(actualRpe),
+          label: `RPE real ${Number(actualRpe)}`
+        };
+      }
+
+      if (!effortTargetParsed || effortTargetParsed.type === 'none' || effortTargetParsed.type === 'unknown') {
+        return { source: 'none', label: 'Sin referencia de esfuerzo' };
+      }
+
+      if (effortTargetParsed.type === 'rpe') {
+        return {
+          source: 'target-rpe',
+          rpe: Number(effortTargetParsed.value),
+          label: `Objetivo ${effortTargetParsed.label}`
+        };
+      }
+
+      if (effortTargetParsed.type === 'rir' || effortTargetParsed.type === 'rir-range') {
+        return {
+          source: 'target-rir',
+          rir: Number(effortTargetParsed.value),
+          label: `Objetivo ${effortTargetParsed.label}`
+        };
+      }
+
+      return { source: 'none', label: 'Sin referencia de esfuerzo' };
+    }
+
+    function describeEffortTarget(effortTargetParsed) {
+      if (!effortTargetParsed || effortTargetParsed.type === 'none') {
+        return 'Sin objetivo de RPE/RIR';
+      }
+      return effortTargetParsed.label || effortTargetParsed.raw || 'Sin objetivo de RPE/RIR';
+    }
+
     function parsePrescriptionLine(line) {
       const cleaned = line.trim();
       if (!cleaned) return null;
@@ -714,15 +845,18 @@ Extensiones cuadriceps 3x12 3-4"></textarea>
           setsPlanned: 1,
           repsPlanned: 1,
           effortTargetText: '',
+          effortTargetParsed: parseEffortTarget(''),
           parseOk: false
         };
       }
+      const effortTargetText = (match[4] || '').trim();
       return {
         rawLine: cleaned,
         nameRaw: match[1].trim(),
         setsPlanned: Number(match[2]),
         repsPlanned: Number(match[3]),
-        effortTargetText: (match[4] || '').trim(),
+        effortTargetText,
+        effortTargetParsed: parseEffortTarget(effortTargetText),
         parseOk: true
       };
     }
@@ -765,14 +899,22 @@ Extensiones cuadriceps 3x12 3-4"></textarea>
         .slice(0, 4);
     }
 
-    function estimateE1RM(weight, reps, rpe) {
+    function estimateE1RM(weight, reps, actualRpe, effortTargetParsed) {
       const w = Number(weight);
       const r = Number(reps);
       if (!w || !r) return null;
-      if (rpe !== '' && rpe != null && !Number.isNaN(Number(rpe))) {
-        const rir = Math.max(0, 10 - Number(rpe));
+
+      const effort = resolveEffortForEstimation(actualRpe, effortTargetParsed);
+
+      if (effort.rpe != null && !Number.isNaN(Number(effort.rpe))) {
+        const rir = Math.max(0, 10 - Number(effort.rpe));
         return w * (1 + ((r + rir) / 30));
       }
+
+      if (effort.rir != null && !Number.isNaN(Number(effort.rir))) {
+        return w * (1 + ((r + Number(effort.rir)) / 30));
+      }
+
       return w * (1 + (r / 30));
     }
 
@@ -886,7 +1028,7 @@ Extensiones cuadriceps 3x12 3-4"></textarea>
                 <h3>${escapeHtml(ex.nameRaw)}</h3>
                 <div class="row" style="margin-top: 8px;">
                   <span class="pill">${ex.setsPlanned} x ${ex.repsPlanned}</span>
-                  <span class="pill">${escapeHtml(ex.effortTargetText || 'sin objetivo RPE/RIR')}</span>
+                  <span class="pill">${escapeHtml(describeEffortTarget(ex.effortTargetParsed))}</span>
                   ${ex.parseOk ? '' : '<span class="pill" style="color: var(--warn);">Línea no parseada del todo</span>'}
                 </div>
               </div>
@@ -923,6 +1065,8 @@ Extensiones cuadriceps 3x12 3-4"></textarea>
 
             ${ex.chosenMode === 'existing' && chosenExisting ? `<div class="muted small">Se guardará dentro de <strong>${escapeHtml(chosenExisting.name)}</strong>.</div>` : ''}
 
+            <div class="muted small">Si no rellenas el RPE real por serie, el e1RM usa automáticamente <strong>${escapeHtml(describeEffortTarget(ex.effortTargetParsed))}</strong>.</div>
+
             <div style="overflow:auto;">
               <table>
                 <thead>
@@ -930,7 +1074,7 @@ Extensiones cuadriceps 3x12 3-4"></textarea>
                     <th>Serie</th>
                     <th>Peso</th>
                     <th>Reps reales</th>
-                    <th>RPE real</th>
+                    <th>RPE real (opcional)</th>
                     <th>e1RM</th>
                   </tr>
                 </thead>
@@ -941,7 +1085,7 @@ Extensiones cuadriceps 3x12 3-4"></textarea>
                       <td><input class="mini-input" type="number" min="0" step="0.5" value="${set.weight}" oninput="updateSetField('${ex.id}', ${index}, 'weight', this.value)" placeholder="kg" /></td>
                       <td><input class="mini-input" type="number" min="1" step="1" value="${set.reps}" oninput="updateSetField('${ex.id}', ${index}, 'reps', this.value)" /></td>
                       <td><input class="mini-input" type="number" min="5" max="10" step="0.5" value="${set.actualRpe}" oninput="updateSetField('${ex.id}', ${index}, 'actualRpe', this.value)" placeholder="opcional" /></td>
-                      <td>${set.e1rm ? `<strong>${formatKg(set.e1rm)}</strong>` : '<span class="muted">—</span>'}</td>
+                      <td id="e1rm-${ex.id}-${index}">${set.e1rm ? `<strong>${formatKg(set.e1rm)}</strong>` : '<span class="muted">—</span>'}</td>
                     </tr>
                   `).join('')}
                 </tbody>
@@ -1031,6 +1175,7 @@ Extensiones cuadriceps 3x12 3-4"></textarea>
       const best = getBestE1RMFromRecords(exercise.records);
       const latest = getLatestRecord(exercise.records);
       const grouped = groupBestByDate(exercise.records);
+      const first = grouped[0];
       const change = grouped.length >= 2 ? Number(grouped.at(-1).e1rm) - Number(grouped[0].e1rm) : null;
 
       els.detailsTitle.textContent = exercise.name;
@@ -1230,10 +1375,11 @@ Extensiones cuadriceps 3x12 3-4"></textarea>
               weight: Number(set.weight),
               reps: Number(set.reps),
               actualRpe: set.actualRpe === '' ? '' : Number(set.actualRpe),
-              e1rm: Number(estimateE1RM(set.weight, set.reps, set.actualRpe).toFixed(2)),
+              e1rm: Number(estimateE1RM(set.weight, set.reps, set.actualRpe, item.effortTargetParsed).toFixed(2)),
               createdAt: new Date().toISOString(),
               sourceLine: item.rawLine,
               targetEffort: item.effortTargetText,
+              targetEffortParsed: item.effortTargetParsed,
               displayName: item.nameRaw
             };
             exercise.records.push(record);
@@ -1384,10 +1530,17 @@ Extensiones cuadriceps 3x12 3-4"></textarea>
     window.updateSetField = function (id, setIndex, field, value) {
       const item = parsedDraft.find(entry => entry.id === id);
       if (!item || !item.sets[setIndex]) return;
+
       item.sets[setIndex][field] = value;
       const set = item.sets[setIndex];
       set.e1rm = estimateE1RM(set.weight, set.reps, set.actualRpe);
-      renderParsedExercises();
+
+      const e1rmCell = document.getElementById(`e1rm-${id}-${setIndex}`);
+      if (e1rmCell) {
+        e1rmCell.innerHTML = set.e1rm
+          ? `<strong>${formatKg(set.e1rm)}</strong>`
+          : '<span class="muted">—</span>';
+      }
     };
 
     window.selectExercise = function (key) {
