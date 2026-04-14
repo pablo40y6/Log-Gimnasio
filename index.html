@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log Powerlifting</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a30;
+      --panel-2: #18233f;
+      --text: #edf2ff;
+      --muted: #9fb0d1;
+      --accent: #78a8ff;
+      --accent-2: #9a7cff;
+      --ok: #33d17a;
+      --warn: #ffb14a;
+      --danger: #ff6b6b;
+      --border: rgba(255,255,255,0.08);
+      --shadow: 0 12px 30px rgba(0,0,0,0.28);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(122,168,255,0.15), transparent 28%),
+        radial-gradient(circle at top right, rgba(154,124,255,0.12), transparent 22%),
+        var(--bg);
+      min-height: 100vh;
+    }
+
+    .container {
+      width: min(1400px, calc(100% - 32px));
+      margin: 24px auto 40px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .hero, .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)), var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      padding: 24px;
+      display: grid;
+      gap: 12px;
+    }
+
+    h1, h2, h3, h4, p { margin: 0; }
+    h1 { font-size: clamp(1.8rem, 3vw, 2.6rem); }
+    h2 { font-size: 1.2rem; }
+    h3 { font-size: 1rem; }
+    .muted { color: var(--muted); }
+    .small { font-size: 0.92rem; }
+
+    .top-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .summary-card {
+      padding: 16px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    .summary-card .label {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .summary-card .value {
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .summary-card .sub {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(420px, 1.2fr) minmax(380px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .stack {
+      display: grid;
+      gap: 18px;
+    }
+
+    .card { padding: 18px; }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 8px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    input, textarea, select, button {
+      font: inherit;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.03);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      outline: none;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: rgba(120,168,255,0.8);
+      box-shadow: 0 0 0 3px rgba(120,168,255,0.18);
+    }
+
+    textarea {
+      min-height: 180px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      cursor: pointer;
+      color: white;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      font-weight: 700;
+    }
+
+    button.secondary {
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    button.ghost {
+      background: transparent;
+      border: 1px dashed rgba(255,255,255,0.18);
+      color: var(--muted);
+    }
+
+    button.warn {
+      background: linear-gradient(135deg, #ffb14a, #ff8f5a);
+    }
+
+    button.danger {
+      background: linear-gradient(135deg, #ff6b6b, #ff4d7a);
+    }
+
+    .parsed-list, .history-list, .exercise-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .exercise-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .exercise-card.highlight {
+      border-color: rgba(120,168,255,0.6);
+      box-shadow: 0 0 0 2px rgba(120,168,255,0.14) inset;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 6px 10px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .suggestion-box {
+      border: 1px solid rgba(255,177,74,0.35);
+      background: rgba(255,177,74,0.08);
+      border-radius: 14px;
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .suggestion-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .suggestion {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 999px;
+      padding: 8px 12px;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 12px;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: rgba(255,255,255,0.03);
+    }
+
+    .mini-input {
+      padding: 9px 10px;
+      border-radius: 10px;
+      min-width: 70px;
+    }
+
+    .clickable {
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .clickable:hover {
+      transform: translateY(-1px);
+      border-color: rgba(120,168,255,0.45);
+    }
+
+    .history-item {
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.03);
+      display: grid;
+      gap: 10px;
+    }
+
+    .history-exercises {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .history-chip {
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: rgba(120,168,255,0.1);
+      border: 1px solid rgba(120,168,255,0.22);
+      cursor: pointer;
+      font-size: 0.86rem;
+    }
+
+    .exercise-row {
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.03);
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .exercise-meta {
+      display: grid;
+      gap: 4px;
+    }
+
+    .chart-wrap {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 280px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+      border-radius: 12px;
+    }
+
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .detail-box {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 12px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      min-width: 240px;
+      max-width: 360px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(18,26,48,0.96);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 30;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .empty {
+      border: 1px dashed rgba(255,255,255,0.18);
+      border-radius: 16px;
+      padding: 18px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .footer-note {
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .top-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 720px) {
+      .container { width: min(100% - 18px, 100%); margin-top: 10px; }
+      .field-grid { grid-template-columns: 1fr; }
+      .top-grid, .details-grid { grid-template-columns: 1fr; }
+      .hero, .card { padding: 14px; }
+      th:nth-child(4), td:nth-child(4) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <div class="row" style="justify-content: space-between; align-items: flex-start;">
+        <div>
+          <h1>Log de entrenos y e1RM</h1>
+          <p class="muted small">Pensado para GitHub Pages: una sola página estática, guardado local, parser de texto libre, sugerencias de ejercicios parecidos y gráficas históricas por ejercicio.</p>
+        </div>
+        <div class="row">
+          <button class="secondary" id="exportBtn">Exportar JSON</button>
+          <label class="secondary" style="padding: 0; border: none; background: none; cursor: pointer;">
+            <input type="file" id="importInput" accept="application/json" style="display:none" />
+            <span class="pill" style="cursor:pointer">Importar JSON</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="top-grid" id="summaryGrid"></div>
+    </section>
+
+    <section class="layout">
+      <div class="stack">
+        <article class="card">
+          <div class="section-head">
+            <div>
+              <h2>Nuevo entreno</h2>
+              <p class="muted small">Pega tu planificación, parsea las líneas y luego mete pesos, reps reales y RPE real si quieres afinar el cálculo.</p>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <label>
+              Fecha
+              <input type="date" id="workoutDate" />
+            </label>
+            <label>
+              Similaridad mínima para sugerir equivalencias
+              <input type="range" id="similarityThreshold" min="0.45" max="0.9" step="0.01" />
+              <span id="similarityLabel" class="muted small"></span>
+            </label>
+          </div>
+
+          <label>
+            Texto libre del entreno
+            <textarea id="workoutText" placeholder="Ejemplo:
+Spider hatfield 3x7 @5
+Dl conv gomas 3x4 @5
+Jaca pendular 3x10 3-4
+Hiperextension en remo t 3x10 3-4
+Extensiones cuadriceps 3x12 3-4"></textarea>
+          </label>
+
+          <div class="row" style="margin-top: 12px;">
+            <button id="parseBtn">Parsear entreno</button>
+            <button class="secondary" id="saveBtn">Guardar entreno</button>
+            <button class="ghost" id="clearDraftBtn">Limpiar borrador</button>
+          </div>
+
+          <div style="margin-top: 16px;">
+            <div class="section-head" style="margin-bottom: 10px;">
+              <h3>Series detectadas</h3>
+              <span class="muted small">Se guarda una entrada por serie para poder calcular tendencia y mejores sets.</span>
+            </div>
+            <div id="parsedExercises" class="parsed-list"></div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="section-head">
+            <div>
+              <h2>Histórico por día</h2>
+              <p class="muted small">Haz clic en un ejercicio de cualquier día para ver su gráfica, mejores sets y evolución.</p>
+            </div>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </article>
+      </div>
+
+      <div class="stack">
+        <article class="card">
+          <div class="section-head">
+            <div>
+              <h2>Ejercicios registrados</h2>
+              <p class="muted small">Lista consolidada. Si dos nombres son muy parecidos, el sistema te sugerirá unificarlos al guardar.</p>
+            </div>
+          </div>
+          <div id="exerciseList" class="exercise-list"></div>
+        </article>
+
+        <article class="card">
+          <div class="section-head">
+            <div>
+              <h2 id="detailsTitle">Detalle del ejercicio</h2>
+              <p class="muted small" id="detailsSubtitle">Selecciona un ejercicio para ver la progresión.</p>
+            </div>
+          </div>
+
+          <div class="details-grid" id="detailStats"></div>
+
+          <div class="chart-wrap" style="margin-top: 14px;">
+            <div class="row" style="justify-content: space-between;">
+              <span class="pill">Gráfica = mejor e1RM por día</span>
+              <span class="muted small" id="chartHint">Sin datos todavía</span>
+            </div>
+            <canvas id="chartCanvas" width="900" height="280"></canvas>
+          </div>
+
+          <div style="margin-top: 14px;">
+            <h3 style="margin-bottom: 10px;">Últimos sets</h3>
+            <div id="recentSets"></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <p class="footer-note">Cálculo usado: si metes RPE real, el e1RM se estima con una Epley ajustada por RIR (<strong>reps + RIR</strong>, donde <strong>RIR = 10 - RPE</strong>). Si no metes RPE real, usa Epley clásica con las reps reales. Puedes cambiar la fórmula más adelante si prefieres otra aproximación.</p>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'powerlifting-log-github-pages-v1';
+
+    const els = {
+      summaryGrid: document.getElementById('summaryGrid'),
+      workoutDate: document.getElementById('workoutDate'),
+      workoutText: document.getElementById('workoutText'),
+      similarityThreshold: document.getElementById('similarityThreshold'),
+      similarityLabel: document.getElementById('similarityLabel'),
+      parseBtn: document.getElementById('parseBtn'),
+      saveBtn: document.getElementById('saveBtn'),
+      clearDraftBtn: document.getElementById('clearDraftBtn'),
+      parsedExercises: document.getElementById('parsedExercises'),
+      historyList: document.getElementById('historyList'),
+      exerciseList: document.getElementById('exerciseList'),
+      detailsTitle: document.getElementById('detailsTitle'),
+      detailsSubtitle: document.getElementById('detailsSubtitle'),
+      detailStats: document.getElementById('detailStats'),
+      chartCanvas: document.getElementById('chartCanvas'),
+      chartHint: document.getElementById('chartHint'),
+      recentSets: document.getElementById('recentSets'),
+      exportBtn: document.getElementById('exportBtn'),
+      importInput: document.getElementById('importInput'),
+      toast: document.getElementById('toast')
+    };
+
+    const defaultState = {
+      settings: {
+        similarityThreshold: 0.62,
+        baselines: {
+          sentadilla: 260,
+          banca: 150,
+          pesoMuerto: 290
+        }
+      },
+      workouts: [],
+      exercises: {},
+      ui: {
+        selectedExerciseKey: null,
+        draft: {
+          date: new Date().toISOString().slice(0, 10),
+          text: ''
+        }
+      }
+    };
+
+    let state = loadState();
+    let parsedDraft = [];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(defaultState),
+          ...parsed,
+          settings: {
+            ...structuredClone(defaultState).settings,
+            ...(parsed.settings || {}),
+            baselines: {
+              ...structuredClone(defaultState).settings.baselines,
+              ...((parsed.settings && parsed.settings.baselines) || {})
+            }
+          },
+          ui: {
+            ...structuredClone(defaultState).ui,
+            ...(parsed.ui || {}),
+            draft: {
+              ...structuredClone(defaultState).ui.draft,
+              ...(((parsed.ui || {}).draft) || {})
+            }
+          }
+        };
+      } catch (error) {
+        console.error(error);
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => els.toast.classList.remove('show'), 2500);
+    }
+
+    function formatKg(value) {
+      if (value == null || Number.isNaN(Number(value))) return '—';
+      return `${Number(value).toFixed(1).replace('.0', '')} kg`;
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '—';
+      const date = new Date(dateStr + 'T12:00:00');
+      return new Intl.DateTimeFormat('es-ES', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      }).format(date);
+    }
+
+    function slugify(text) {
+      return normalizeText(text)
+        .replace(/[^a-z0-9\s-]/g, '')
+        .trim()
+        .replace(/\s+/g, '-');
+    }
+
+    function normalizeText(text) {
+      return (text || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[()\[\]{}.,;:+_]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function levenshtein(a, b) {
+      const s = normalizeText(a);
+      const t = normalizeText(b);
+      if (!s.length) return t.length;
+      if (!t.length) return s.length;
+      const dp = Array.from({ length: s.length + 1 }, () => Array(t.length + 1).fill(0));
+      for (let i = 0; i <= s.length; i++) dp[i][0] = i;
+      for (let j = 0; j <= t.length; j++) dp[0][j] = j;
+      for (let i = 1; i <= s.length; i++) {
+        for (let j = 1; j <= t.length; j++) {
+          const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(
+            dp[i - 1][j] + 1,
+            dp[i][j - 1] + 1,
+            dp[i - 1][j - 1] + cost
+          );
+        }
+      }
+      return dp[s.length][t.length];
+    }
+
+    function similarityScore(a, b) {
+      const aa = normalizeText(a);
+      const bb = normalizeText(b);
+      if (!aa || !bb) return 0;
+      if (aa === bb) return 1;
+      const tokensA = new Set(aa.split(' '));
+      const tokensB = new Set(bb.split(' '));
+      const intersection = [...tokensA].filter(token => tokensB.has(token)).length;
+      const union = new Set([...tokensA, ...tokensB]).size || 1;
+      const jaccard = intersection / union;
+      const lev = levenshtein(aa, bb);
+      const levNormalized = 1 - lev / Math.max(aa.length, bb.length, 1);
+      return (jaccard * 0.55) + (levNormalized * 0.45);
+    }
+
+    function detectCategory(name) {
+      const n = normalizeText(name);
+      if (/(low bar|high bar|squat|sentadilla|hatfield)/.test(n)) return 'sentadilla';
+      if (/(bench|banca|bp|press banca)/.test(n)) return 'banca';
+      if (/(deadlift|peso muerto|dl conv|dl|convencional)/.test(n)) return 'pesoMuerto';
+      return 'otros';
+    }
+
+    function getCategoryLabel(category) {
+      return {
+        sentadilla: 'Sentadilla',
+        banca: 'Banca',
+        pesoMuerto: 'Peso muerto',
+        otros: 'Otros'
+      }[category] || 'Otros';
+    }
+
+    function parsePrescriptionLine(line) {
+      const cleaned = line.trim();
+      if (!cleaned) return null;
+      const match = cleaned.match(/^(.*?)\s+(\d+)\s*x\s*(\d+)(?:\s+(.+))?$/i);
+      if (!match) {
+        return {
+          rawLine: cleaned,
+          nameRaw: cleaned,
+          setsPlanned: 1,
+          repsPlanned: 1,
+          effortTargetText: '',
+          parseOk: false
+        };
+      }
+      return {
+        rawLine: cleaned,
+        nameRaw: match[1].trim(),
+        setsPlanned: Number(match[2]),
+        repsPlanned: Number(match[3]),
+        effortTargetText: (match[4] || '').trim(),
+        parseOk: true
+      };
+    }
+
+    function parseWorkoutText(text) {
+      return text
+        .split(/\n+/)
+        .map(parsePrescriptionLine)
+        .filter(Boolean)
+        .map(item => {
+          const suggestions = findSimilarExercises(item.nameRaw);
+          return {
+            id: crypto.randomUUID(),
+            ...item,
+            chosenMode: suggestions.length && suggestions[0].score >= state.settings.similarityThreshold ? 'existing' : 'new',
+            chosenExistingKey: suggestions.length && suggestions[0].score >= state.settings.similarityThreshold ? suggestions[0].key : '',
+            customName: item.nameRaw,
+            suggestions,
+            sets: Array.from({ length: item.setsPlanned }, (_, index) => ({
+              setNumber: index + 1,
+              weight: '',
+              reps: item.repsPlanned,
+              actualRpe: '',
+              e1rm: null
+            }))
+          };
+        });
+    }
+
+    function findSimilarExercises(name) {
+      const entries = Object.values(state.exercises || {});
+      return entries
+        .map(ex => ({
+          key: ex.key,
+          name: ex.name,
+          score: similarityScore(name, ex.name)
+        }))
+        .filter(item => item.score > 0.35)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 4);
+    }
+
+    function estimateE1RM(weight, reps, rpe) {
+      const w = Number(weight);
+      const r = Number(reps);
+      if (!w || !r) return null;
+      if (rpe !== '' && rpe != null && !Number.isNaN(Number(rpe))) {
+        const rir = Math.max(0, 10 - Number(rpe));
+        return w * (1 + ((r + rir) / 30));
+      }
+      return w * (1 + (r / 30));
+    }
+
+    function getExerciseRecord(key) {
+      return state.exercises[key] || null;
+    }
+
+    function ensureExercise(name, sourceAlias) {
+      const key = slugify(name) || `exercise-${crypto.randomUUID()}`;
+      if (!state.exercises[key]) {
+        state.exercises[key] = {
+          key,
+          name,
+          category: detectCategory(name),
+          aliases: sourceAlias ? [sourceAlias] : [],
+          records: []
+        };
+      } else {
+        state.exercises[key].name = name;
+        state.exercises[key].category = detectCategory(name);
+        if (sourceAlias && !state.exercises[key].aliases.includes(sourceAlias)) {
+          state.exercises[key].aliases.push(sourceAlias);
+        }
+      }
+      return state.exercises[key];
+    }
+
+    function getBestE1RMFromRecords(records) {
+      if (!records || !records.length) return null;
+      return records.reduce((best, record) => Math.max(best, Number(record.e1rm) || 0), 0) || null;
+    }
+
+    function getLatestRecord(records) {
+      if (!records || !records.length) return null;
+      return [...records].sort((a, b) => {
+        if (a.date === b.date) return (a.createdAt || '').localeCompare(b.createdAt || '');
+        return a.date.localeCompare(b.date);
+      }).at(-1);
+    }
+
+    function groupBestByDate(records) {
+      const map = new Map();
+      for (const record of records) {
+        const current = map.get(record.date);
+        if (!current || Number(record.e1rm) > Number(current.e1rm)) {
+          map.set(record.date, record);
+        }
+      }
+      return [...map.values()].sort((a, b) => a.date.localeCompare(b.date));
+    }
+
+    function renderSummary() {
+      const categories = ['sentadilla', 'banca', 'pesoMuerto'];
+      const cards = categories.map(category => {
+        const matching = Object.values(state.exercises).filter(ex => ex.category === category);
+        const best = matching.flatMap(ex => ex.records || []).reduce((acc, record) => {
+          const value = Number(record.e1rm) || 0;
+          return value > acc ? value : acc;
+        }, 0);
+        const baseline = Number(state.settings.baselines[category]) || 0;
+        const diff = best ? best - baseline : null;
+        const label = getCategoryLabel(category);
+        return `
+          <div class="summary-card">
+            <div class="label">${label}</div>
+            <div class="value">${best ? formatKg(best) : '—'}</div>
+            <div class="sub">Base: ${baseline ? formatKg(baseline) : '—'} ${diff == null ? '' : `· ${diff >= 0 ? '+' : ''}${diff.toFixed(1).replace('.0', '')} kg vs base`}</div>
+          </div>
+        `;
+      }).join('');
+
+      const totalWorkouts = state.workouts.length;
+      const totalExercises = Object.keys(state.exercises).length;
+      const totalRecords = Object.values(state.exercises).reduce((sum, ex) => sum + (ex.records || []).length, 0);
+
+      els.summaryGrid.innerHTML = cards + `
+        <div class="summary-card">
+          <div class="label">Actividad</div>
+          <div class="value">${totalWorkouts}</div>
+          <div class="sub">${totalExercises} ejercicios · ${totalRecords} sets guardados</div>
+        </div>
+      `;
+    }
+
+    function renderParsedExercises() {
+      if (!parsedDraft.length) {
+        els.parsedExercises.innerHTML = '<div class="empty">Aquí aparecerán las líneas parseadas del entreno.</div>';
+        return;
+      }
+
+      els.parsedExercises.innerHTML = parsedDraft.map(ex => {
+        const chosenExisting = ex.chosenExistingKey ? getExerciseRecord(ex.chosenExistingKey) : null;
+        const suggestionBox = ex.suggestions.length ? `
+          <div class="suggestion-box">
+            <div class="small"><strong>Ejercicios parecidos detectados</strong></div>
+            <div class="suggestion-list">
+              ${ex.suggestions.map(s => `
+                <button type="button" class="suggestion" onclick="pickExistingExercise('${ex.id}','${s.key}')">
+                  ${escapeHtml(s.name)} · ${Math.round(s.score * 100)}%
+                </button>
+              `).join('')}
+              <button type="button" class="suggestion" onclick="pickNewExercise('${ex.id}')">Crear como nuevo</button>
+            </div>
+          </div>
+        ` : '';
+
+        return `
+          <div class="exercise-card" id="draft-${ex.id}">
+            <div class="row" style="justify-content: space-between; align-items: flex-start;">
+              <div>
+                <h3>${escapeHtml(ex.nameRaw)}</h3>
+                <div class="row" style="margin-top: 8px;">
+                  <span class="pill">${ex.setsPlanned} x ${ex.repsPlanned}</span>
+                  <span class="pill">${escapeHtml(ex.effortTargetText || 'sin objetivo RPE/RIR')}</span>
+                  ${ex.parseOk ? '' : '<span class="pill" style="color: var(--warn);">Línea no parseada del todo</span>'}
+                </div>
+              </div>
+              <span class="muted small">${escapeHtml(ex.rawLine)}</span>
+            </div>
+
+            ${suggestionBox}
+
+            <div class="field-grid">
+              <label>
+                Resolver como
+                <select onchange="setExerciseMode('${ex.id}', this.value)">
+                  <option value="new" ${ex.chosenMode === 'new' ? 'selected' : ''}>Ejercicio nuevo</option>
+                  <option value="existing" ${ex.chosenMode === 'existing' ? 'selected' : ''}>Usar ejercicio existente</option>
+                </select>
+              </label>
+              ${ex.chosenMode === 'existing' ? `
+                <label>
+                  Ejercicio existente
+                  <select onchange="setExistingExercise('${ex.id}', this.value)">
+                    <option value="">Selecciona un ejercicio</option>
+                    ${Object.values(state.exercises).sort((a, b) => a.name.localeCompare(b.name)).map(item => `
+                      <option value="${item.key}" ${item.key === ex.chosenExistingKey ? 'selected' : ''}>${escapeHtml(item.name)}</option>
+                    `).join('')}
+                  </select>
+                </label>
+              ` : `
+                <label>
+                  Nombre canónico
+                  <input value="${escapeAttribute(ex.customName)}" onchange="setCustomName('${ex.id}', this.value)" />
+                </label>
+              `}
+            </div>
+
+            ${ex.chosenMode === 'existing' && chosenExisting ? `<div class="muted small">Se guardará dentro de <strong>${escapeHtml(chosenExisting.name)}</strong>.</div>` : ''}
+
+            <div style="overflow:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Serie</th>
+                    <th>Peso</th>
+                    <th>Reps reales</th>
+                    <th>RPE real</th>
+                    <th>e1RM</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${ex.sets.map((set, index) => `
+                    <tr>
+                      <td>#${set.setNumber}</td>
+                      <td><input class="mini-input" type="number" min="0" step="0.5" value="${set.weight}" oninput="updateSetField('${ex.id}', ${index}, 'weight', this.value)" placeholder="kg" /></td>
+                      <td><input class="mini-input" type="number" min="1" step="1" value="${set.reps}" oninput="updateSetField('${ex.id}', ${index}, 'reps', this.value)" /></td>
+                      <td><input class="mini-input" type="number" min="5" max="10" step="0.5" value="${set.actualRpe}" oninput="updateSetField('${ex.id}', ${index}, 'actualRpe', this.value)" placeholder="opcional" /></td>
+                      <td>${set.e1rm ? `<strong>${formatKg(set.e1rm)}</strong>` : '<span class="muted">—</span>'}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHistory() {
+      if (!state.workouts.length) {
+        els.historyList.innerHTML = '<div class="empty">Todavía no has guardado entrenos.</div>';
+        return;
+      }
+
+      const items = [...state.workouts].sort((a, b) => b.date.localeCompare(a.date));
+      els.historyList.innerHTML = items.map(workout => `
+        <div class="history-item">
+          <div class="row" style="justify-content: space-between;">
+            <strong>${formatDate(workout.date)}</strong>
+            <span class="muted small">${workout.entries.length} ejercicios</span>
+          </div>
+          <div class="history-exercises">
+            ${workout.entries.map(entry => {
+              const best = (entry.sets || []).reduce((max, set) => Math.max(max, Number(set.e1rm) || 0), 0);
+              return `
+                <div class="history-chip" onclick="selectExercise('${entry.exerciseKey}')">
+                  ${escapeHtml(entry.displayName)}${best ? ` · ${formatKg(best)}` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="muted small">${escapeHtml(workout.rawText.slice(0, 180))}${workout.rawText.length > 180 ? '…' : ''}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderExerciseList() {
+      const exercises = Object.values(state.exercises)
+        .map(ex => ({
+          ...ex,
+          best: getBestE1RMFromRecords(ex.records),
+          latest: getLatestRecord(ex.records)
+        }))
+        .sort((a, b) => {
+          const dateA = a.latest ? a.latest.date : '';
+          const dateB = b.latest ? b.latest.date : '';
+          return dateB.localeCompare(dateA) || (Number(b.best) || 0) - (Number(a.best) || 0);
+        });
+
+      if (!exercises.length) {
+        els.exerciseList.innerHTML = '<div class="empty">Aún no hay ejercicios consolidados.</div>';
+        return;
+      }
+
+      els.exerciseList.innerHTML = exercises.map(ex => `
+        <div class="exercise-row clickable ${state.ui.selectedExerciseKey === ex.key ? 'highlight' : ''}" onclick="selectExercise('${ex.key}')">
+          <div class="exercise-meta">
+            <strong>${escapeHtml(ex.name)}</strong>
+            <span class="muted small">${getCategoryLabel(ex.category)} · ${ex.records.length} sets · alias: ${ex.aliases.length}</span>
+          </div>
+          <div class="exercise-meta" style="text-align:right;">
+            <strong>${ex.best ? formatKg(ex.best) : '—'}</strong>
+            <span class="muted small">Último: ${ex.latest ? formatDate(ex.latest.date) : '—'}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderDetails() {
+      const key = state.ui.selectedExerciseKey;
+      const exercise = key ? getExerciseRecord(key) : null;
+      const canvas = els.chartCanvas;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (!exercise) {
+        els.detailsTitle.textContent = 'Detalle del ejercicio';
+        els.detailsSubtitle.textContent = 'Selecciona un ejercicio para ver la progresión.';
+        els.detailStats.innerHTML = '';
+        els.chartHint.textContent = 'Sin datos todavía';
+        els.recentSets.innerHTML = '<div class="empty">Nada seleccionado.</div>';
+        return;
+      }
+
+      const best = getBestE1RMFromRecords(exercise.records);
+      const latest = getLatestRecord(exercise.records);
+      const grouped = groupBestByDate(exercise.records);
+      const change = grouped.length >= 2 ? Number(grouped.at(-1).e1rm) - Number(grouped[0].e1rm) : null;
+
+      els.detailsTitle.textContent = exercise.name;
+      els.detailsSubtitle.textContent = `${getCategoryLabel(exercise.category)} · ${exercise.records.length} sets guardados · ${exercise.aliases.length} alias detectados`;
+      els.chartHint.textContent = grouped.length ? `${grouped.length} días con registro` : 'Sin puntos';
+
+      els.detailStats.innerHTML = `
+        <div class="detail-box">
+          <span class="muted small">Mejor e1RM</span>
+          <strong>${best ? formatKg(best) : '—'}</strong>
+        </div>
+        <div class="detail-box">
+          <span class="muted small">Último registro</span>
+          <strong>${latest ? `${formatDate(latest.date)} · ${formatKg(latest.e1rm)}` : '—'}</strong>
+        </div>
+        <div class="detail-box">
+          <span class="muted small">Cambio desde primer día</span>
+          <strong>${change == null ? '—' : `${change >= 0 ? '+' : ''}${change.toFixed(1).replace('.0','')} kg`}</strong>
+        </div>
+      `;
+
+      els.recentSets.innerHTML = exercise.records.length ? `
+        <div style="overflow:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Serie</th>
+                <th>Peso</th>
+                <th>Reps</th>
+                <th>RPE</th>
+                <th>e1RM</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${[...exercise.records].sort((a, b) => b.date.localeCompare(a.date) || (b.setNumber || 0) - (a.setNumber || 0)).slice(0, 8).map(record => `
+                <tr>
+                  <td>${formatDate(record.date)}</td>
+                  <td>#${record.setNumber}</td>
+                  <td>${formatKg(record.weight)}</td>
+                  <td>${record.reps}</td>
+                  <td>${record.actualRpe || '—'}</td>
+                  <td><strong>${formatKg(record.e1rm)}</strong></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      ` : '<div class="empty">Este ejercicio no tiene sets guardados.</div>';
+
+      drawChart(canvas, grouped.map(item => ({
+        label: formatDate(item.date),
+        value: Number(item.e1rm)
+      })));
+    }
+
+    function drawChart(canvas, points) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.02)';
+      ctx.fillRect(0, 0, w, h);
+
+      if (!points.length) {
+        ctx.fillStyle = 'rgba(159,176,209,0.9)';
+        ctx.font = '16px Inter, sans-serif';
+        ctx.fillText('Sin datos para pintar la gráfica', 28, 40);
+        return;
+      }
+
+      const padding = { top: 24, right: 20, bottom: 42, left: 52 };
+      const innerW = w - padding.left - padding.right;
+      const innerH = h - padding.top - padding.bottom;
+      const values = points.map(p => p.value);
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const yMin = Math.max(0, Math.floor((min - 5) / 5) * 5);
+      const yMax = Math.ceil((max + 5) / 5) * 5;
+      const yRange = Math.max(1, yMax - yMin);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = padding.top + (innerH / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(padding.left, y);
+        ctx.lineTo(w - padding.right, y);
+        ctx.stroke();
+
+        const value = yMax - (yRange / 4) * i;
+        ctx.fillStyle = 'rgba(159,176,209,0.9)';
+        ctx.font = '12px Inter, sans-serif';
+        ctx.fillText(value.toFixed(0), 10, y + 4);
+      }
+
+      const coords = points.map((point, index) => {
+        const x = padding.left + (points.length === 1 ? innerW / 2 : (innerW * index) / (points.length - 1));
+        const y = padding.top + innerH - (((point.value - yMin) / yRange) * innerH);
+        return { ...point, x, y };
+      });
+
+      ctx.strokeStyle = '#78a8ff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      coords.forEach((p, index) => {
+        if (index === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+
+      coords.forEach(p => {
+        ctx.fillStyle = '#9a7cff';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.fillStyle = 'rgba(159,176,209,0.85)';
+      ctx.font = '11px Inter, sans-serif';
+      coords.forEach((p, index) => {
+        if (points.length > 7 && index % 2 !== 0) return;
+        ctx.fillText(p.label, Math.max(8, p.x - 22), h - 14);
+      });
+    }
+
+    function persistDraft() {
+      state.ui.draft = {
+        date: els.workoutDate.value,
+        text: els.workoutText.value
+      };
+      saveState();
+    }
+
+    function fillDraftFromState() {
+      els.workoutDate.value = state.ui.draft.date || new Date().toISOString().slice(0, 10);
+      els.workoutText.value = state.ui.draft.text || '';
+      els.similarityThreshold.value = state.settings.similarityThreshold;
+      els.similarityLabel.textContent = `${Math.round(state.settings.similarityThreshold * 100)}%`;
+    }
+
+    function parseCurrentWorkout() {
+      const text = els.workoutText.value.trim();
+      if (!text) {
+        showToast('Pega primero el texto del entreno.');
+        return;
+      }
+      parsedDraft = parseWorkoutText(text);
+      renderParsedExercises();
+      showToast(`Detectadas ${parsedDraft.length} líneas.`);
+    }
+
+    function validateParsedDraft() {
+      if (!parsedDraft.length) {
+        showToast('Primero parsea el entreno.');
+        return false;
+      }
+      for (const item of parsedDraft) {
+        if (item.chosenMode === 'existing' && !item.chosenExistingKey) {
+          showToast(`Falta resolver el ejercicio existente para "${item.nameRaw}".`);
+          return false;
+        }
+        if (item.chosenMode === 'new' && !item.customName.trim()) {
+          showToast(`Pon un nombre válido para "${item.nameRaw}".`);
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function saveWorkout() {
+      if (!validateParsedDraft()) return;
+      const date = els.workoutDate.value;
+      if (!date) {
+        showToast('Selecciona una fecha.');
+        return;
+      }
+
+      const workoutEntries = [];
+
+      for (const item of parsedDraft) {
+        const chosenName = item.chosenMode === 'existing'
+          ? getExerciseRecord(item.chosenExistingKey).name
+          : item.customName.trim();
+
+        const exercise = item.chosenMode === 'existing'
+          ? ensureExercise(getExerciseRecord(item.chosenExistingKey).name, item.nameRaw)
+          : ensureExercise(chosenName, item.nameRaw);
+
+        const savedSets = item.sets
+          .filter(set => Number(set.weight) > 0 && Number(set.reps) > 0)
+          .map(set => {
+            const record = {
+              date,
+              setNumber: set.setNumber,
+              weight: Number(set.weight),
+              reps: Number(set.reps),
+              actualRpe: set.actualRpe === '' ? '' : Number(set.actualRpe),
+              e1rm: Number(estimateE1RM(set.weight, set.reps, set.actualRpe).toFixed(2)),
+              createdAt: new Date().toISOString(),
+              sourceLine: item.rawLine,
+              targetEffort: item.effortTargetText,
+              displayName: item.nameRaw
+            };
+            exercise.records.push(record);
+            return record;
+          });
+
+        workoutEntries.push({
+          exerciseKey: exercise.key,
+          displayName: exercise.name,
+          originalName: item.nameRaw,
+          prescription: `${item.setsPlanned}x${item.repsPlanned} ${item.effortTargetText}`.trim(),
+          sets: savedSets
+        });
+      }
+
+      state.workouts.push({
+        id: crypto.randomUUID(),
+        date,
+        rawText: els.workoutText.value,
+        entries: workoutEntries,
+        createdAt: new Date().toISOString()
+      });
+
+      if (!state.ui.selectedExerciseKey && workoutEntries[0]) {
+        state.ui.selectedExerciseKey = workoutEntries[0].exerciseKey;
+      }
+
+      parsedDraft = [];
+      state.ui.draft = { date, text: '' };
+      els.workoutText.value = '';
+      saveState();
+      renderAll();
+      showToast('Entreno guardado.');
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `powerlifting-log-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData(file) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const imported = JSON.parse(event.target.result);
+          if (!imported || typeof imported !== 'object') throw new Error('JSON inválido');
+          state = {
+            ...structuredClone(defaultState),
+            ...imported,
+            settings: {
+              ...structuredClone(defaultState).settings,
+              ...(imported.settings || {}),
+              baselines: {
+                ...structuredClone(defaultState).settings.baselines,
+                ...((imported.settings && imported.settings.baselines) || {})
+              }
+            }
+          };
+          parsedDraft = [];
+          saveState();
+          renderAll();
+          showToast('Datos importados correctamente.');
+        } catch (error) {
+          console.error(error);
+          showToast('No he podido importar ese archivo JSON.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function clearDraft() {
+      parsedDraft = [];
+      els.workoutText.value = '';
+      state.ui.draft.text = '';
+      saveState();
+      renderParsedExercises();
+      showToast('Borrador limpiado.');
+    }
+
+    function renderAll() {
+      fillDraftFromState();
+      renderSummary();
+      renderParsedExercises();
+      renderHistory();
+      renderExerciseList();
+      renderDetails();
+    }
+
+    function escapeHtml(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function escapeAttribute(text) {
+      return escapeHtml(text).replace(/`/g, '&#096;');
+    }
+
+    window.setExerciseMode = function (id, mode) {
+      const item = parsedDraft.find(entry => entry.id === id);
+      if (!item) return;
+      item.chosenMode = mode;
+      if (mode === 'existing' && !item.chosenExistingKey && item.suggestions[0]) {
+        item.chosenExistingKey = item.suggestions[0].key;
+      }
+      renderParsedExercises();
+    };
+
+    window.setExistingExercise = function (id, key) {
+      const item = parsedDraft.find(entry => entry.id === id);
+      if (!item) return;
+      item.chosenExistingKey = key;
+      renderParsedExercises();
+    };
+
+    window.setCustomName = function (id, name) {
+      const item = parsedDraft.find(entry => entry.id === id);
+      if (!item) return;
+      item.customName = name;
+    };
+
+    window.pickExistingExercise = function (id, key) {
+      const item = parsedDraft.find(entry => entry.id === id);
+      if (!item) return;
+      item.chosenMode = 'existing';
+      item.chosenExistingKey = key;
+      renderParsedExercises();
+      showToast('Ejercicio vinculado a uno existente.');
+    };
+
+    window.pickNewExercise = function (id) {
+      const item = parsedDraft.find(entry => entry.id === id);
+      if (!item) return;
+      item.chosenMode = 'new';
+      item.chosenExistingKey = '';
+      renderParsedExercises();
+      showToast('Se guardará como ejercicio nuevo.');
+    };
+
+    window.updateSetField = function (id, setIndex, field, value) {
+      const item = parsedDraft.find(entry => entry.id === id);
+      if (!item || !item.sets[setIndex]) return;
+      item.sets[setIndex][field] = value;
+      const set = item.sets[setIndex];
+      set.e1rm = estimateE1RM(set.weight, set.reps, set.actualRpe);
+      renderParsedExercises();
+    };
+
+    window.selectExercise = function (key) {
+      state.ui.selectedExerciseKey = key;
+      saveState();
+      renderExerciseList();
+      renderDetails();
+    };
+
+    els.parseBtn.addEventListener('click', () => {
+      persistDraft();
+      parseCurrentWorkout();
+    });
+
+    els.saveBtn.addEventListener('click', saveWorkout);
+    els.clearDraftBtn.addEventListener('click', clearDraft);
+    els.workoutText.addEventListener('input', persistDraft);
+    els.workoutDate.addEventListener('input', persistDraft);
+    els.exportBtn.addEventListener('click', exportData);
+    els.importInput.addEventListener('change', (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (file) importData(file);
+      event.target.value = '';
+    });
+    els.similarityThreshold.addEventListener('input', () => {
+      state.settings.similarityThreshold = Number(els.similarityThreshold.value);
+      els.similarityLabel.textContent = `${Math.round(state.settings.similarityThreshold * 100)}%`;
+      saveState();
+    });
+
+    fillDraftFromState();
+    renderAll();
+  </script>
+</body>
+</html>
