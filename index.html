@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Powerlifting Log</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="hero panel">
+      <div>
+        <h1>Powerlifting Log</h1>
+        <p class="muted">Registro de entrenos con parser de texto libre, cálculo de e1RM usando RPE/RIR y vista adaptada a móvil.</p>
+      </div>
+      <div class="hero-actions">
+        <button id="exportBtn" class="secondary">Exportar JSON</button>
+        <label class="secondary file-label">
+          <input id="importInput" type="file" accept="application/json" hidden />
+          <span>Importar JSON</span>
+        </label>
+      </div>
+    </header>
+
+    <section class="stats" id="stats"></section>
+
+    <main class="layout">
+      <section class="column left-col">
+        <article class="panel">
+          <div class="section-head">
+            <div>
+              <h2>Nuevo entreno</h2>
+              <p class="muted small">Pega el día tal como te lo pasa tu entrenador. Si dejas vacío el RPE observado, el cálculo usa automáticamente el objetivo parseado.</p>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <label>
+              Fecha
+              <input id="workoutDate" type="date" />
+            </label>
+            <label>
+              Similaridad mínima
+              <input id="similarityThreshold" type="range" min="0.45" max="0.9" step="0.01" />
+              <span id="similarityValue" class="muted small"></span>
+            </label>
+          </div>
+
+          <label>
+            Texto del entreno
+            <textarea id="workoutText" placeholder="Spider hatfield 3x5 @5
+Dl conv gomas 3x4 @5
+Jaca pendular 3x10 3-4"></textarea>
+          </label>
+
+          <div class="sticky-actions">
+            <button id="parseBtn">Parsear entreno</button>
+            <button id="saveBtn">Guardar entreno</button>
+            <button id="clearBtn" class="secondary">Limpiar</button>
+          </div>
+
+          <div class="block-head">
+            <h3>Series detectadas</h3>
+            <span class="muted small">Formato pensado para móvil. El foco no se pierde al escribir 100, 120, 140, etc.</span>
+          </div>
+          <div id="draftList" class="stack"></div>
+        </article>
+
+        <article class="panel">
+          <div class="section-head">
+            <div>
+              <h2>Histórico por día</h2>
+              <p class="muted small">Pulsa un ejercicio para ver su progresión.</p>
+            </div>
+          </div>
+          <div id="historyList" class="stack"></div>
+        </article>
+      </section>
+
+      <section class="column right-col">
+        <article class="panel">
+          <div class="section-head">
+            <div>
+              <h2>Ejercicios</h2>
+              <p class="muted small">Lista consolidada y mejor e1RM registrado.</p>
+            </div>
+          </div>
+          <div id="exerciseList" class="stack"></div>
+        </article>
+
+        <article class="panel">
+          <div class="section-head">
+            <div>
+              <h2 id="detailTitle">Detalle del ejercicio</h2>
+              <p id="detailSubtitle" class="muted small">Selecciona un ejercicio.</p>
+            </div>
+          </div>
+
+          <div id="detailStats" class="stats detail-stats"></div>
+          <div class="chart-panel">
+            <canvas id="chart" width="900" height="300"></canvas>
+          </div>
+          <div id="recentSets"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
